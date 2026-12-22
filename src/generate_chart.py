@@ -12,7 +12,7 @@ OUTPUT_DIR = PROJECT_ROOT / "_output"
 
 
 def generate_crsp_returns_chart():
-    """Generate CRSP monthly stock returns time series chart."""
+    """Plot the monthly returns of the first five stocks in the dataset."""
     # Load CRSP monthly stock returns data
     df = pd.read_parquet(DATA_DIR / "ftsfr_CRSP_monthly_stock_ret.parquet")
 
@@ -26,11 +26,11 @@ def generate_crsp_returns_chart():
         x="ds",
         y="y",
         color="unique_id",
-        title="CRSP Monthly Stock Returns (Fama-French 1993)",
+        title="CRSP Monthly Stock Returns: Five Example Stocks",
         labels={
             "ds": "Date",
             "y": "Return",
-            "unique_id": "Series"
+            "unique_id": "PERMNO"
         }
     )
 
@@ -52,7 +52,10 @@ def generate_crsp_returns_chart():
 
 
 def generate_crsp_cumulative_returns_chart():
-    """Generate CRSP monthly stock cumulative returns time series chart."""
+    """Plot the cumulative returns of the first five stocks in the dataset.
+
+    Months without a return are skipped, not filled.
+    """
     # Load CRSP monthly stock returns data
     df = pd.read_parquet(DATA_DIR / "ftsfr_CRSP_monthly_stock_ret.parquet")
 
@@ -72,11 +75,11 @@ def generate_crsp_cumulative_returns_chart():
         x="ds",
         y="cumulative",
         color="unique_id",
-        title="CRSP Monthly Stock Cumulative Returns (Fama-French 1993)",
+        title="CRSP Cumulative Stock Returns: Five Example Stocks",
         labels={
             "ds": "Date",
             "cumulative": "Cumulative Return (Growth of $1)",
-            "unique_id": "Series"
+            "unique_id": "PERMNO"
         }
     )
 

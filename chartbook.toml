@@ -25,7 +25,7 @@ publishable = true
 
 [dataframes.ftsfr_CRSP_monthly_stock_ret]
 name = "ftsfr_CRSP_monthly_stock_ret"
-description = "CRSP monthly stock returns (including dividends) in long format"
+description = "CRSP monthly stock returns (including dividends and delisting returns), U.S. common stocks on NYSE, AMEX and NASDAQ, in long format"
 sources = [
     "CRSP",
 ]
@@ -49,8 +49,8 @@ tags = [
 access_types = [
     "WRDS Subscription",
 ]
-license = "WRDS"
-restrictions = "No"
+license = "WRDS and CRSP subscriptions. Licensed data; not for redistribution"
+restrictions = "Yes"
 pull_method = "Pulled from WRDS CRSP database"
 path = "./_data/ftsfr_CRSP_monthly_stock_ret.parquet"
 date_col = "ds"
@@ -64,7 +64,7 @@ Monthly stock returns from CRSP (including dividends).
 | Column | Description |
 |--------|-------------|
 | unique_id | CRSP PERMNO (permanent security identifier) |
-| ds | Month-end date |
+| ds | Last trading day of the month (not always the calendar month end) |
 | y | Monthly return (including dividends) |
 
 ### Data Source
@@ -73,14 +73,28 @@ CRSP Monthly Stock File via WRDS (CIZ format)
 
 ### Universe
 
-- Common stocks (securitysubtype='COM')
-- U.S. incorporated companies (usincflg='Y')
-- NYSE, AMEX, NASDAQ exchanges
+- Common stocks: `securitytype='EQTY'`, `securitysubtype='COM'`, `sharetype='NS'`
+- U.S. incorporated companies (`usincflg='Y'`) with issuer type `CORP` or `ACOR`.
+  REITs, ADRs, units and shares of beneficial interest are not included
+- NYSE, AMEX and NASDAQ, with regular-way trading (`conditionaltype='RW'`) and
+  active status (`tradingstatusflg='A'`)
+
+This equals share codes 10 and 11 and exchange codes 1, 2 and 3 in the old CRSP
+format. A stock is also kept in the month in which it leaves this universe, if it
+was in it at the end of the previous month and has a return. Without that rule,
+the return of the month in which a stock is suspended would be missing.
+
+### Notes
+
+- Delisting returns are included by CRSP. CRSP does not fill in missing ones
+  (Shumway 1997 proposes -30%), and neither do we.
+- Months without a return are not in the file. After such a gap, a return covers
+  the current month only, so compounding across a gap misses the change in between.
 """
 
 [dataframes.ftsfr_CRSP_monthly_stock_retx]
 name = "ftsfr_CRSP_monthly_stock_retx"
-description = "CRSP monthly stock returns (excluding dividends) in long format"
+description = "CRSP monthly stock returns (excluding dividends), U.S. common stocks on NYSE, AMEX and NASDAQ, in long format"
 sources = [
     "CRSP",
 ]
@@ -104,27 +118,48 @@ tags = [
 access_types = [
     "WRDS Subscription",
 ]
-license = "WRDS"
-restrictions = "No"
+license = "WRDS and CRSP subscriptions. Licensed data; not for redistribution"
+restrictions = "Yes"
 pull_method = "Pulled from WRDS CRSP database"
 path = "./_data/ftsfr_CRSP_monthly_stock_retx.parquet"
 date_col = "ds"
 docs = """
 ## CRSP Monthly Stock Returns (Ex-Dividend)
 
-Monthly stock returns from CRSP excluding dividends.
+Monthly stock returns from CRSP excluding dividends. The rows are the same as in
+`ftsfr_CRSP_monthly_stock_ret`.
 
 ### Columns
 
 | Column | Description |
 |--------|-------------|
 | unique_id | CRSP PERMNO (permanent security identifier) |
-| ds | Month-end date |
+| ds | Last trading day of the month (not always the calendar month end) |
 | y | Monthly return (excluding dividends) |
 
 ### Data Source
 
 CRSP Monthly Stock File via WRDS (CIZ format)
+
+### Universe
+
+- Common stocks: `securitytype='EQTY'`, `securitysubtype='COM'`, `sharetype='NS'`
+- U.S. incorporated companies (`usincflg='Y'`) with issuer type `CORP` or `ACOR`.
+  REITs, ADRs, units and shares of beneficial interest are not included
+- NYSE, AMEX and NASDAQ, with regular-way trading (`conditionaltype='RW'`) and
+  active status (`tradingstatusflg='A'`)
+
+This equals share codes 10 and 11 and exchange codes 1, 2 and 3 in the old CRSP
+format. A stock is also kept in the month in which it leaves this universe, if it
+was in it at the end of the previous month and has a return. Without that rule,
+the return of the month in which a stock is suspended would be missing.
+
+### Notes
+
+- Delisting returns are included by CRSP. CRSP does not fill in missing ones
+  (Shumway 1997 proposes -30%), and neither do we.
+- Months without a return are not in the file. After such a gap, a return covers
+  the current month only, so compounding across a gap misses the change in between.
 """
 
 [dataframes.crsp_monthly_stock]
@@ -154,8 +189,8 @@ tags = [
 access_types = [
     "WRDS Subscription",
 ]
-license = "WRDS"
-restrictions = "No"
+license = "WRDS and CRSP subscriptions. Licensed data; not for redistribution"
+restrictions = "Yes"
 pull_method = "Pulled from WRDS CRSP database"
 path = "./_data/CRSP_stock_ciz.parquet"
 date_col = "mthcaldt"
@@ -172,8 +207,8 @@ consumers should filter the universe themselves (e.g.,
 | Column | Description |
 |--------|-------------|
 | permno | CRSP permanent security identifier |
-| mthcaldt | Month-end calendar date |
-| mthret | Monthly return (including dividends, delisting-adjusted) |
+| mthcaldt | Last trading day of the month |
+| mthret | Monthly return (including dividends and the delisting return, if CRSP has one) |
 | mthretx | Monthly return (excluding dividends) |
 | shrout | Shares outstanding (thousands) |
 | mthprc | Month-end price |
@@ -188,7 +223,7 @@ CRSP Monthly Stock File via WRDS (CIZ format, Flat File Format 2.0)
 
 [charts.crsp_returns_replication]
 name = "CRSP Monthly Stock Returns"
-description = "CRSP monthly stock returns for Fama-French 1993 factor replication"
+description = "Monthly returns of five example stocks: the first five PERMNOs in the dataset"
 dataframe = "ftsfr_CRSP_monthly_stock_ret"
 path = "./_output/crsp_returns_replication.html"
 tags = [
@@ -204,20 +239,17 @@ publications = [
 docs = """
 ## CRSP Monthly Stock Returns
 
-Monthly stock returns from CRSP for Fama-French factor construction.
+Monthly returns of five example stocks, the first five PERMNOs in
+`ftsfr_CRSP_monthly_stock_ret`. The full dataset has about 27,000 stocks.
 
 ### Data Source
 
 CRSP Monthly Stock File via WRDS
-
-### Reference
-
-Fama and French (1993) factor methodology
 """
 
 [charts.crsp_cumulative_returns]
 name = "CRSP Monthly Stock Cumulative Returns"
-description = "Cumulative returns showing growth of $1 invested in CRSP stocks"
+description = "Growth of $1 invested in five example stocks: the first five PERMNOs in the dataset"
 dataframe = "ftsfr_CRSP_monthly_stock_ret"
 path = "./_output/crsp_cumulative_returns.html"
 tags = [
@@ -232,11 +264,13 @@ publications = [
 docs = """
 ## CRSP Monthly Stock Cumulative Returns
 
-Cumulative returns showing growth of $1 invested in CRSP stocks for Fama-French factor construction.
+Growth of $1 invested in each of five example stocks, the first five PERMNOs in
+`ftsfr_CRSP_monthly_stock_ret`.
 
 ### Calculation
 
-Cumulative return = Product of (1 + monthly return) over time
+Cumulative return = Product of (1 + monthly return) over time. Months without a
+return are skipped.
 
 ### Data Source
 

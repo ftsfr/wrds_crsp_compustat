@@ -7,6 +7,11 @@ List of datasets:
 - CRSP_monthly_stock_ret: CRSP stock returns
 - CRSP_monthly_stock_retx: CRSP stock returns (without dividends)
 
+Universe: U.S. common stocks on NYSE, AMEX and NASDAQ. The return of the month in
+which a stock leaves this universe is included (see
+`calc_Fama_French_1993.subset_CRSP_eligible_for_returns`).
+`ds` is the last trading day of the month.
+
 """
 
 import calc_Fama_French_1993
@@ -20,7 +25,7 @@ DATA_DIR = BASE_DIR / "_data"
 
 ## CRSP_monthly_stock_ret
 df_all = pull_CRSP_Compustat.load_CRSP_stock_ciz(data_dir=DATA_DIR)
-df_all = calc_Fama_French_1993.subset_CRSP_to_common_stock_and_exchanges(df_all)
+df_all = calc_Fama_French_1993.subset_CRSP_eligible_for_returns(df_all)
 df_all = df_all.sort_values(by=["permno", "mthcaldt"])
 
 df = df_all[["permno", "mthcaldt", "mthret"]]

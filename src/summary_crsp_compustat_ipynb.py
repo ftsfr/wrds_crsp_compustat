@@ -13,11 +13,13 @@
 # ---
 
 # %% [markdown]
-# # Fama-French (1993) Factor Replication
+# # Fama-French (1993): SMB and HML
+#
+# This notebook shows the CRSP stock returns dataset, our SMB and HML factors
+# next to those of Ken French's data library, and Panels 1-4 of Table 1 of Fama
+# and French (1993). The market factor and the bond factors are not built here.
 
 # %%
-import datetime
-
 import matplotlib.pyplot as plt
 import pandas as pd
 
@@ -35,6 +37,9 @@ DATA_DIR = BASE_DIR / "_data"
 # - Individual stock monthly returns (with and without dividends)
 # - Fama-French SMB and HML factors (replicated from CRSP/Compustat)
 #
+# The universe is U.S. common stocks on NYSE, AMEX and NASDAQ. The return of the
+# month in which a stock leaves the universe is included.
+#
 # Data sources:
 #
 # - CRSP Monthly Stock File (CIZ format)
@@ -47,8 +52,8 @@ DATA_DIR = BASE_DIR / "_data"
 # | Variable | Description |
 # |----------|-------------|
 # | unique_id | CRSP PERMNO (permanent security identifier) |
-# | ds | Month-end date |
-# | y | Monthly return (including dividends) |
+# | ds | Last trading day of the month |
+# | y | Monthly return (including dividends and delisting returns) |
 
 # %%
 df_ret = pd.read_parquet(DATA_DIR / "ftsfr_CRSP_monthly_stock_ret.parquet")
@@ -93,7 +98,10 @@ df_link.describe()
 # | SMB | Small Minus Big - Size factor |
 # | HML | High Minus Low - Value factor |
 #
-# Factors are constructed following Fama-French (1993) methodology using NYSE breakpoints.
+# Factors follow Fama and French (1993), with NYSE breakpoints. Deferred taxes are
+# not added to book equity for fiscal years ending in 1993 or later, as in Ken
+# French's library. Before July 1967 the sample is thin, because many firms have
+# no stockholders' equity (SEQ) in Compustat. See the README.
 
 # %%
 df_ff = pd.read_parquet(DATA_DIR / "FF_1993_factors.parquet")
@@ -176,6 +184,8 @@ ff_compare, ff_compare_post_1970 = compare_with_actual_ff_factors(
     ff_factors, data_dir=DATA_DIR
 )
 
+first_and_last = [ff_compare.index.min(), ff_compare.index.max()]
+
 print("Comparison with actual Fama-French factors:")
 ff_compare
 
@@ -186,14 +196,14 @@ ff_compare
 ## Plot Comparison
 fig, axes = plt.subplots(2, 1, figsize=(10, 12))
 axes[0].plot(ff_compare["smb_actual"], "r--", ff_compare["smb_manual"], "b-", alpha=0.7)
-axes[0].set_xlim([datetime.datetime(1961, 1, 1), datetime.datetime(2022, 6, 30)])
+axes[0].set_xlim(first_and_last)
 axes[0].set_xlabel("Date")
 axes[0].set_ylabel("Monthly Return")
 axes[0].set_title("Small Minus Big (SMB) Factor")
 axes[0].grid(True, alpha=0.3)
 axes[0].legend(("smb_actual", "smb_manual"), loc="upper right")
 axes[1].plot(ff_compare["hml_actual"], "r--", ff_compare["hml_manual"], "b-", alpha=0.7)
-axes[1].set_xlim([datetime.datetime(1961, 1, 1), datetime.datetime(2022, 6, 30)])
+axes[1].set_xlim(first_and_last)
 axes[1].set_xlabel("Date")
 axes[1].set_ylabel("Monthly Return")
 axes[1].set_title("High Minus Low (HML) Factor")
@@ -212,6 +222,17 @@ print(f"Correlation between actual and manual SMB: {corr_smb:.4f}")
 corr_hml = ff_compare["hml_actual"].corr(ff_compare["hml_manual"])
 print(f"Correlation between actual and manual HML: {corr_hml:.4f}")
 
+# Mean absolute difference, in percent per month, for the full overlap and since 1970
+for label, df in [("full overlap", ff_compare), ("since 1970", ff_compare_post_1970)]:
+    mad_smb = 100 * (df["smb_actual"] - df["smb_manual"]).abs().mean()
+    mad_hml = 100 * (df["hml_actual"] - df["hml_manual"]).abs().mean()
+    corr_smb = df["smb_actual"].corr(df["smb_manual"])
+    corr_hml = df["hml_actual"].corr(df["hml_manual"])
+    print(
+        f"{label}: SMB correlation {corr_smb:.4f}, mean absolute difference {mad_smb:.3f}%; "
+        f"HML correlation {corr_hml:.4f}, mean absolute difference {mad_hml:.3f}%"
+    )
+
 
 # %%
 # Calc rolling correlations
@@ -223,14 +244,14 @@ rolling_corr_hml = ff_compare["hml_actual"].rolling(window=rolling_window).corr(
 # Plot rolling correlations
 fig, axes = plt.subplots(2, 1, figsize=(10, 12))
 axes[0].plot(rolling_corr_smb, label="SMB", alpha=0.7)
-axes[0].set_xlim([datetime.datetime(1961, 1, 1), datetime.datetime(2022, 6, 30)])
+axes[0].set_xlim(first_and_last)
 axes[0].set_xlabel("Date")
 axes[0].set_ylabel("Rolling 1 Year Correlation")
 axes[0].set_title("Small Minus Big (SMB) Factor")
 axes[0].grid(True, alpha=0.3)
 axes[0].legend(loc="upper left")
 axes[1].plot(rolling_corr_hml, label="HML", alpha=0.7)
-axes[1].set_xlim([datetime.datetime(1961, 1, 1), datetime.datetime(2022, 6, 30)])
+axes[1].set_xlim(first_and_last)
 axes[1].set_xlabel("Date")
 axes[1].set_ylabel("Rolling 1 Year Correlation")
 axes[1].set_title("High Minus Low (HML) Factor")
@@ -326,7 +347,8 @@ plt.show()
 #
 # Stocks are sorted independently each June into NYSE size quintiles and NYSE
 # BE/ME quintiles, forming a 5x5 grid (size rows 1=Small..5=Big, BE/ME columns
-# 1=Low..5=High). The firm-June panel (one row per permno per June, tagged with
+# 1=Low..5=High). The size quintiles use all NYSE common stocks, with or without
+# Compustat data. The firm-June panel (one row per permno per June, tagged with
 # `sz5`/`bm5`) is rebuilt from the raw CRSP/Compustat data via
 # `calc_Fama_French_1993.build_25_size_beme_portfolios` and is reused by every
 # panel below. To match the published table, the panels average annual
@@ -363,9 +385,9 @@ panels["size"].round(1)
 # %% [markdown]
 # ### Panel 2: Average of annual BE/ME ratios for portfolio
 #
-# For each June, the average book-to-market ratio (`beme`) is computed within
-# each of the 25 portfolios; those annual averages are then averaged across
-# 1963-1991.
+# For each June, a portfolio's BE/ME is the sum of its firms' book equity over the
+# sum of their December market equity (note to Table 1 in the paper). Those
+# annual ratios are then averaged across 1963-1991.
 
 # %%
 panels["beme"].round(2)
@@ -424,7 +446,9 @@ panels["n_firms"].round(1)
 # | Big | 93.6 | 63.7 | 52.7 | 44.0 | 23.6 |
 
 # %% [markdown]
-# Differences from the published values reflect the modern CRSP/Compustat
-# vintage (data revisions and backfill) and small methodology details. The
+# The remaining differences from the published values come at least in part from
+# missing stockholders' equity (SEQ) in Compustat for the 1960s, which removes
+# firms from the first formation years, and possibly from revisions of CRSP and
+# Compustat since 1993. The
 # unit test `test_table1_panels` in `test_calc_Fama_French_1993.py` holds
 # these panels to tolerances calibrated against the published table.

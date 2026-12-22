@@ -115,6 +115,7 @@ def task_calc_fama_french():
             DATA_DIR / "Compustat.parquet",
             DATA_DIR / "CRSP_stock_ciz.parquet",
             DATA_DIR / "CRSP_Comp_Link_Table.parquet",
+            DATA_DIR / "FF_FACTORS.parquet",
         ],
         "targets": [
             DATA_DIR / "FF_1993_vwret.parquet",
