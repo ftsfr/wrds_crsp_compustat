@@ -37,7 +37,7 @@ BASE_DIR = chartbook.env.get_project_root()
 DATA_DIR = BASE_DIR / "_data"
 WRDS_USERNAME = chartbook.env.get("WRDS_USERNAME")
 START_DATE = pd.Timestamp("1925-01-01")
-END_DATE = pd.Timestamp("2024-01-01")
+END_DATE = pd.Timestamp.today().normalize()
 
 
 def pull_CRSP_monthly_file(
@@ -115,10 +115,11 @@ def pull_CRSP_monthly_file(
     # Create altprc for compatibility (absolute value of price)
     df["altprc"] = df["prc"].abs()
 
-    # Calculate adjusted shares and prices for market cap calculation
+    # Adjusted shares and prices, comparable over time. Market capitalization uses the
+    # unadjusted ones: the two adjustment factors are not always equal.
     df["adj_shrout"] = df["shrout"] * df["cfacshr"]
     df["adj_prc"] = df["prc"].abs() / df["cfacpr"]
-    df["market_cap"] = df["adj_prc"] * df["adj_shrout"]
+    df["market_cap"] = df["prc"].abs() * df["shrout"]
 
     # Add jdate (month-end aligned date) for portfolio formation
     df["jdate"] = df["date"] + MonthEnd(0)

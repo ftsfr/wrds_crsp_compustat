@@ -46,7 +46,7 @@ def stock(permno, permco, start, end, price=10.0, shares=100.0, ret=0.0, **chang
 def funda(gvkey, dates, seq=1.0, **items):
     df = pd.DataFrame({"gvkey": gvkey, "datadate": pd.to_datetime(dates)})
     df["seq"] = seq
-    for column in ["txditc", "pstkrv", "pstkl", "pstk", "at"]:
+    for column in ["txditc", "pstkrv", "pstkl", "pstk", "at", "ceq", "lt"]:
         df[column] = items.pop(column, np.nan)
     for column, value in items.items():
         df[column] = value
@@ -80,7 +80,7 @@ def test_deferred_taxes_stop_with_fiscal_year_1993():
     assert be.tolist() == [12.0, 10.0, 10.0]
 
 
-def test_equity_fallbacks_need_both_columns():
+def test_order_of_the_equity_fallbacks():
     comp = funda("1", ["1965-12-31"], seq=np.nan, at=100.0)
     assert ff.stockholders_equity(comp).isna().all()
 

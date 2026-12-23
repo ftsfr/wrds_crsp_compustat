@@ -52,6 +52,8 @@ description_compustat = {
     # liquidation or redemption value per share.
     "seq": "Stockholders' Equity - Parent",
     "pstk": "Preferred/Preference Stock (Capital) - Total",
+    "ceq": "Common/Ordinary Equity - Total",
+    "lt": "Liabilities - Total",
     "indfmt": "Industry Format",
     "datafmt": "Data Format",
     "popsrc": "Population Source",
@@ -66,7 +68,7 @@ def pull_compustat(wrds_username=WRDS_USERNAME):
     sql_query = """
         SELECT
             gvkey, datadate, at, pstkl, txditc,
-            pstkrv, seq, pstk
+            pstkrv, seq, pstk, ceq, lt
         FROM
             comp.funda
         WHERE

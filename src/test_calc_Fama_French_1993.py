@@ -203,8 +203,13 @@ def test_compare_manual_factors_against_crsp():
     )
     ff_compare.info()
 
-    assert ff_compare[["smb_actual", "smb_manual"]].corr().iloc[0, 1] > 0.98
-    assert ff_compare[["hml_actual", "hml_manual"]].corr().iloc[0, 1] > 0.975
+    assert ff_compare[["smb_actual", "smb_manual"]].corr().iloc[0, 1] > 0.99
+    assert ff_compare[["hml_actual", "hml_manual"]].corr().iloc[0, 1] > 0.985
+
+    # Book equity is missing for most firms in these years if SEQ is used alone
+    early = ff_compare.loc["1963-07-01":"1967-06-30"]
+    assert early[["smb_actual", "smb_manual"]].corr().iloc[0, 1] > 0.97
+    assert early[["hml_actual", "hml_manual"]].corr().iloc[0, 1] > 0.88
 
     assert ff_compare_post_1970[["smb_actual", "smb_manual"]].corr().iloc[0, 1] > 0.995
     assert ff_compare_post_1970[["hml_actual", "hml_manual"]].corr().iloc[0, 1] > 0.99
@@ -214,11 +219,9 @@ def test_table1_panels():
     """Compare Panels 1-4 of Fama-French (1993) Table 1 to the published values.
 
     Panels are computed over the 1963-1991 formation years the published table
-    covers. They do not reproduce the 1993 numbers exactly, at least in part
-    because stockholders' equity (SEQ) is missing for many firms in the 1960s.
-    The tolerances below leave some room above the deviations observed with the
-    2026 data: on average 7% (size), 5% (BE/ME), 3% (pct of market value), and
-    6% (number of firms).
+    covers. They do not reproduce the 1993 numbers exactly. The tolerances below
+    leave some room above the deviations observed with the 2026 data: on average
+    6% (size), 6% (BE/ME), 5% (pct of market value), and 3% (number of firms).
     """
     published = {
         "size": [
@@ -255,7 +258,7 @@ def test_table1_panels():
         "size": (0.16, 0.10),
         "beme": (0.18, 0.08),
         "pct_mktval": (0.16, 0.06),
-        "n_firms": (0.16, 0.08),
+        "n_firms": (0.10, 0.05),
     }
 
     ff5 = build_25_size_beme_portfolios(data_dir=DATA_DIR)

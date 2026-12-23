@@ -67,13 +67,10 @@ def stockholders_equity(comp):
     SEQ; if missing, common equity plus the par value of preferred stock
     (CEQ + PSTK); if missing, total assets minus total liabilities (AT - LT).
 
-    CEQ and LT are not pulled yet (see the README). Until they are, SEQ is used
-    alone. The fallbacks switch on by themselves once both columns exist.
+    Many firms have no SEQ in the 1960s.
     """
-    seq = comp["seq"]
-    if {"ceq", "lt"}.issubset(comp.columns):
-        seq = seq.fillna(comp["ceq"] + comp["pstk"]).fillna(comp["at"] - comp["lt"])
-    return seq
+    common_plus_preferred = comp["ceq"] + comp["pstk"]
+    return comp["seq"].fillna(common_plus_preferred).fillna(comp["at"] - comp["lt"])
 
 
 def calc_book_equity_and_years_in_compustat(comp):

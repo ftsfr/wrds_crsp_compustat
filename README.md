@@ -37,7 +37,7 @@ This pipeline downloads and processes CRSP stock returns and Compustat fundament
 ## Data Coverage
 
 - Stock returns: January 1926 - present
-- SMB and HML: July 1962 - present. Before July 1967 the sample is thin (see "Known limits")
+- SMB and HML: July 1961 - present
 - Frequency: Monthly
 - Granularity: Individual stocks
 
@@ -70,18 +70,18 @@ Not replicated: the market factor, the one-month bill rate, the two bond factors
 
 ### Comparison with Ken French's library
 
-Monthly returns through December 2025. MAD is the mean absolute difference, in percent per month. "Before" is the code before December 2026, run on the same data. The table uses the data pulled in February 2026. With the data pulled on 2026-12-22, the "Now" values differ by at most 0.002 in the correlations and 0.009 in MAD, because CRSP and Compustat revise their records.
+Monthly returns through December 2025. MAD is the mean absolute difference, in percent per month. "Before" is the code before December 2026, on the data pulled in February 2026. "Now" is the present code, on the data pulled on December 23, 2026. Our series begins in July 1961, but the table starts in July 1962, so that both rows cover the same months.
 
 | Period | | SMB correlation | SMB MAD | HML correlation | HML MAD |
 |---|---|---|---|---|---|
 | Full overlap, from July 1962 | Before | 0.987 | 0.277 | 0.977 | 0.432 |
-| | Now | 0.988 | 0.205 | 0.982 | 0.283 |
+| | Now | 0.997 | 0.146 | 0.993 | 0.221 |
 | From January 1970 | Before | 0.996 | 0.203 | 0.984 | 0.380 |
-| | Now | 0.998 | 0.121 | 0.996 | 0.185 |
+| | Now | 0.998 | 0.121 | 0.996 | 0.183 |
 | July 1963 - June 1967 | Before | 0.943 | 0.760 | 0.794 | 0.930 |
-| | Now | 0.957 | 0.758 | 0.713 | 1.048 |
+| | Now | 0.987 | 0.355 | 0.913 | 0.577 |
 
-HML is further from French in 1963-1967 than before. The change that does this is the size median over all NYSE stocks: on its own it moves the correlation from 0.794 to 0.709. The likely reason is the missing book equity in those years (see "Known limits"). It leaves very few small firms: in July 1963 the small portfolios with low and middle BE/ME hold 7 and 8 firms. When we remove book equity from 1968-1988 in the same pattern, the same loss appears; with the full data of those years, the all-NYSE median is the closer one. The rules were chosen because the paper or the library states them, not for their fit.
+The fit is weakest in 1963-1967. The portfolios hold fewer firms in those years. We have not found out what else differs.
 
 ### Comparison with Table 1 of the paper
 
@@ -89,41 +89,33 @@ Mean absolute deviation of the 25 cells from the published values, 1963-1991.
 
 | Panel | Before | Now |
 |---|---|---|
-| Firm size | 19.7% | 6.7% |
-| BE/ME | 6.3% | 5.5% |
-| Percent of market value | 12.9% | 3.3% |
-| Number of firms | 7.9% | 5.6% |
+| Firm size | 19.7% | 6.1% |
+| BE/ME | 6.3% | 6.4% |
+| Percent of market value | 12.9% | 4.7% |
+| Number of firms | 7.9% | 2.8% |
+
+The book equity added on December 23, 2026 (below) brings the number of firms and their size closer to the paper. It moves BE/ME and the shares of market value about one point further away. We keep it because it is the rule of French's library.
 
 ### What was wrong before December 2026
 
 | Problem | Effect |
 |---|---|
 | The size median used only NYSE firms with Compustat data | SMB moved by 0.82 percentage points a month on average in 1963-1967, and by 0.10 after |
+| Book equity came from `seq` alone, which Compustat does not have for 65% of the firms in fiscal year 1962 and 12% in 1970. Corrected on December 23, 2026 | The portfolios of July 1963 held 170 firms, and now hold 935. For July 1963 to June 1967 the correlation with French's HML goes from 0.715 to 0.913 |
 | Deferred taxes were still added after 1992 | Most of the gap to French's HML, up to 3.4 percentage points in one month (February 2000) |
 | Firms with two fiscal year ends in a year, or two Compustat links, were counted twice (796 firm-years) | Up to 0.8 percentage points in a month |
 | A firm was lost if its largest share class changed between December and June (103 firm-years that now have a portfolio, among them Alphabet in 2014 and 2023) | Up to 0.3 percentage points in a month |
 | The share class was chosen again every month, and a held stock's return was dropped in the month it left the exchange | Up to 0.3 percentage points in a month |
 | Firms without a December price went to the high BE/ME group (116 firm-years), and missing returns counted as zero | Up to 0.1 percentage points in a month |
 | The stock return files left out the month in which a stock left the universe, for example Washington Mutual in September 2008 (-96%) | 1,626 returns added, with a mean of -3.3%. The files grow from 3,855,182 to 3,856,808 rows |
+| `market_cap` in `CRSP_MSF_INDEX_INPUTS.parquet` multiplied price by shares after adjusting each with a different factor. No dataset or chart uses it. Corrected on December 23, 2026; the file now runs to the last month in CRSP instead of December 2023 | The total over all stocks was 73% to 99.8% of the correct value, depending on the month |
 | BE/ME in Table 1 was an average of firm ratios, not summed book equity over summed market equity | See the table above |
 | One test compared our small neutral portfolio with French's big one, and the reverse | The test had loose limits and could not notice |
 | The factor file began with twelve empty months, and the plots stopped in June 2022 | |
 
 ## Known Limits
 
-**Missing book equity before 1967.** Compustat has no `seq` for many firms in the early 1960s. In June 1963 it is missing for 809 of 993 linked firms, and in June 1967 for 360 of 1,567. French's library then uses common equity plus the par value of preferred stock, or else total assets minus total liabilities. We do not pull those two items yet, so these firms are left out, and the portfolios of July 1963 hold only 170 firms.
-
-The calculation already has this fallback. It switches on once the columns `ceq` and `lt` exist. To add them, which requires a new WRDS pull:
-
-1. In `src/pull_CRSP_Compustat.py`, function `pull_compustat`, change the line `pstkrv, seq, pstk` to `pstkrv, seq, pstk, ceq, lt`. Add both to `description_compustat`: `"ceq": "Common/Ordinary Equity - Total"` and `"lt": "Liabilities - Total"`.
-2. Run `doit`. Any change to this file makes `doit` pull all of its four tables again.
-3. Update the comparison tables above and the limits in `src/test_calc_Fama_French_1993.py`.
-
-**Market capitalization in `CRSP_MSF_INDEX_INPUTS.parquet`.** The column `market_cap` is wrong, and no dataset or chart in this repository uses it. It multiplies price by shares after adjusting each with a different factor, and these factors are not always equal. The total over all stocks is 73% to 99.8% of the correct value, depending on the month. The file also stops in December 2023. To correct it, which also requires a new pull, in `src/pull_CRSP_stock.py`:
-
-1. Replace `df["market_cap"] = df["adj_prc"] * df["adj_shrout"]` with `df["market_cap"] = df["prc"].abs() * df["shrout"]`.
-2. Move `END_DATE` from `2024-01-01` to the end of the data wanted.
-3. Run `doit`.
+**Missing book equity in the 1960s.** Compustat has no `seq` for many firms of that time. As in French's library, we then use common equity plus the par value of preferred stock (`ceq + pstk`), or else total assets minus total liabilities (`at - lt`). About 4% of the firms of fiscal years 1962 to 1967 have none of the three and are left out.
 
 ## Academic References
 

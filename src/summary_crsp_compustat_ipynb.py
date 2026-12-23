@@ -100,8 +100,8 @@ df_link.describe()
 #
 # Factors follow Fama and French (1993), with NYSE breakpoints. Deferred taxes are
 # not added to book equity for fiscal years ending in 1993 or later, as in Ken
-# French's library. Before July 1967 the sample is thin, because many firms have
-# no stockholders' equity (SEQ) in Compustat. See the README.
+# French's library. Where Compustat has no stockholders' equity (SEQ), as for many firms
+# in the 1960s, book equity comes from the other items that French uses. See the README.
 
 # %%
 df_ff = pd.read_parquet(DATA_DIR / "FF_1993_factors.parquet")
