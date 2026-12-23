@@ -29,6 +29,7 @@ https://wrds-www.wharton.upenn.edu/documents/400/CRSP_Programmers_Guide.pdf
 from pathlib import Path
 
 import pandas as pd
+from numpy_types import to_numpy_types
 from wrds_once import connection
 from pandas.tseries.offsets import MonthEnd
 
@@ -76,7 +77,7 @@ def pull_compustat(wrds_username=WRDS_USERNAME):
             datadate >= '01/01/1959'
         """
     db = connection(wrds_username)
-    comp = db.raw_sql(sql_query, date_cols=["datadate"])
+    comp = to_numpy_types(db.raw_sql(sql_query, date_cols=["datadate"]))
 
     comp["year"] = comp["datadate"].dt.year
     return comp
@@ -119,7 +120,7 @@ def pull_CRSP_stock_ciz(wrds_username=WRDS_USERNAME):
         """
 
     db = connection(wrds_username)
-    crsp_m = db.raw_sql(sql_query, date_cols=["mthcaldt"])
+    crsp_m = to_numpy_types(db.raw_sql(sql_query, date_cols=["mthcaldt"]))
 
     # change variable format to int
     crsp_m[["permco", "permno"]] = crsp_m[["permco", "permno"]].astype(int)
@@ -151,13 +152,13 @@ def pull_CRSP_Comp_Link_Table(wrds_username=WRDS_USERNAME):
             (linkprim ='C' OR linkprim='P')
         """
     db = connection(wrds_username)
-    ccm = db.raw_sql(sql_query, date_cols=["linkdt", "linkenddt"])
+    ccm = to_numpy_types(db.raw_sql(sql_query, date_cols=["linkdt", "linkenddt"]))
     return ccm
 
 
 def pull_Fama_French_factors(wrds_username=WRDS_USERNAME):
     conn = connection(wrds_username)
-    ff = conn.get_table(library="ff", table="factors_monthly")
+    ff = to_numpy_types(conn.get_table(library="ff", table="factors_monthly"))
     ff[["smb", "hml"]] = ff[["smb", "hml"]].astype(float)
 
     ff["date"] = pd.to_datetime(ff["date"])

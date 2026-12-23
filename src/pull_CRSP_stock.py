@@ -26,6 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
+from numpy_types import to_numpy_types
 from wrds_once import connection
 from dateutil.relativedelta import relativedelta
 from pandas.tseries.offsets import MonthEnd
@@ -93,7 +94,7 @@ def pull_CRSP_monthly_file(
     db = connection(wrds_username)
     df = db.raw_sql(query, date_cols=["mthcaldt"])
 
-    df = df.loc[:, ~df.columns.duplicated()]
+    df = to_numpy_types(df.loc[:, ~df.columns.duplicated()])
 
     # shrout is in thousands in CRSP, convert to actual shares
     df["shrout"] = df["shrout"] * 1000
@@ -141,7 +142,7 @@ def pull_CRSP_index_files(
         WHERE caldt BETWEEN '{start_date}' AND '{end_date}'
     """
     db = connection(wrds_username)
-    df = db.raw_sql(query, date_cols=["caldt"])
+    df = to_numpy_types(db.raw_sql(query, date_cols=["caldt"]))
     return df
 
 

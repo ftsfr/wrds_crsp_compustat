@@ -12,3 +12,4 @@ __pycache__/
 docs/
 .DS_Store
 .vscode/
+.venv/

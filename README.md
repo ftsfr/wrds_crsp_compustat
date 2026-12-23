@@ -18,10 +18,8 @@ This pipeline downloads and processes CRSP stock returns and Compustat fundament
 
 ## Usage
 
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). On the first run it installs Python and every
+   package, at the versions in `uv.lock`
 
 2. Set up credentials:
    ```bash
@@ -31,7 +29,7 @@ This pipeline downloads and processes CRSP stock returns and Compustat fundament
 
 3. Run the pipeline:
    ```bash
-   doit
+   uv run doit
    ```
 
 4. View the generated documentation in `docs/index.html`
@@ -72,7 +70,7 @@ Not replicated: the market factor, the one-month bill rate, the two bond factors
 
 ### Comparison with Ken French's library
 
-Monthly returns through December 2025. MAD is the mean absolute difference, in percent per month. "Before" is the code before December 2026, run on the same data.
+Monthly returns through December 2025. MAD is the mean absolute difference, in percent per month. "Before" is the code before December 2026, run on the same data. The table uses the data pulled in February 2026. With the data pulled on 2026-12-22, the "Now" values differ by at most 0.002 in the correlations and 0.009 in MAD, because CRSP and Compustat revise their records.
 
 | Period | | SMB correlation | SMB MAD | HML correlation | HML MAD |
 |---|---|---|---|---|---|

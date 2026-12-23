@@ -12,16 +12,16 @@ os_compatibility = [
     "Linux",
     "MacOS",
 ]
-requires_chartbook = ">=0.6.0"
+requires_chartbook = ">=0.7.1.dev0"
 
 [scripts]
-build = "doit"
+build = "uv run doit"
 
 [notebooks.summary_crsp_compustat]
 name = "summary_crsp_compustat"
 description = "Summary statistics and visualization of CRSP stock returns and Fama-French factors"
 path = "_output/_notebook_build/summary_crsp_compustat_ipynb.ipynb"
-publishable = true
+publish = true
 
 [dataframes.ftsfr_CRSP_monthly_stock_ret]
 name = "ftsfr_CRSP_monthly_stock_ret"
@@ -224,7 +224,7 @@ CRSP Monthly Stock File via WRDS (CIZ format, Flat File Format 2.0)
 [charts.crsp_returns_replication]
 name = "CRSP Monthly Stock Returns"
 description = "Monthly returns of five example stocks: the first five PERMNOs in the dataset"
-dataframe = "ftsfr_CRSP_monthly_stock_ret"
+depends_on = ["dataframe/ftsfr_CRSP_monthly_stock_ret"]
 path = "./_output/crsp_returns_replication.html"
 tags = [
     "stocks",
@@ -250,7 +250,7 @@ CRSP Monthly Stock File via WRDS
 [charts.crsp_cumulative_returns]
 name = "CRSP Monthly Stock Cumulative Returns"
 description = "Growth of $1 invested in five example stocks: the first five PERMNOs in the dataset"
-dataframe = "ftsfr_CRSP_monthly_stock_ret"
+depends_on = ["dataframe/ftsfr_CRSP_monthly_stock_ret"]
 path = "./_output/crsp_cumulative_returns.html"
 tags = [
     "stocks",
