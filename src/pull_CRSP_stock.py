@@ -26,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
-import wrds
+from wrds_once import connection
 from dateutil.relativedelta import relativedelta
 from pandas.tseries.offsets import MonthEnd
 
@@ -90,9 +90,8 @@ def pull_CRSP_monthly_file(
         msf.mthcaldt BETWEEN '{start_date}' AND '{end_date}'
         AND ssih.securitytype = 'EQTY'
     """
-    db = wrds.Connection(wrds_username=wrds_username)
+    db = connection(wrds_username)
     df = db.raw_sql(query, date_cols=["mthcaldt"])
-    db.close()
 
     df = df.loc[:, ~df.columns.duplicated()]
 
@@ -141,9 +140,8 @@ def pull_CRSP_index_files(
         FROM crsp_a_indexes.msix
         WHERE caldt BETWEEN '{start_date}' AND '{end_date}'
     """
-    db = wrds.Connection(wrds_username=wrds_username)
+    db = connection(wrds_username)
     df = db.raw_sql(query, date_cols=["caldt"])
-    db.close()
     return df
 
 
@@ -166,7 +164,7 @@ def _demo():
     df_msix.info()
 
 
-if __name__ == "__main__":
+def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     df_msf = pull_CRSP_monthly_file(start_date=START_DATE, end_date=END_DATE)
@@ -174,3 +172,7 @@ if __name__ == "__main__":
 
     df_msix = pull_CRSP_index_files(start_date=START_DATE, end_date=END_DATE)
     df_msix.to_parquet(DATA_DIR / "CRSP_MSIX.parquet")
+
+
+if __name__ == "__main__":
+    main()

@@ -77,25 +77,18 @@ def task_config():
     }
 
 
-def task_pull_crsp_stock():
-    """Pull CRSP monthly stock data from WRDS."""
+def task_pull_wrds():
+    """Pull CRSP and Compustat data from WRDS, over one login (one Duo request)."""
     return {
-        "actions": ["python src/pull_CRSP_stock.py"],
-        "file_dep": ["src/pull_CRSP_stock.py"],
+        "actions": ["python src/pull_wrds.py"],
+        "file_dep": [
+            "src/pull_wrds.py",
+            "src/pull_CRSP_stock.py",
+            "src/pull_CRSP_Compustat.py",
+        ],
         "targets": [
             DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
             DATA_DIR / "CRSP_MSIX.parquet",
-        ],
-        "verbosity": 2,
-    }
-
-
-def task_pull_crsp_compustat():
-    """Pull CRSP/Compustat data from WRDS."""
-    return {
-        "actions": ["python src/pull_CRSP_Compustat.py"],
-        "file_dep": ["src/pull_CRSP_Compustat.py"],
-        "targets": [
             DATA_DIR / "Compustat.parquet",
             DATA_DIR / "CRSP_stock_ciz.parquet",
             DATA_DIR / "CRSP_Comp_Link_Table.parquet",
