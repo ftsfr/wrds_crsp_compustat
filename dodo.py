@@ -59,6 +59,12 @@ def mv_file(from_path, to_path):
     shutil.move(str(from_path), str(to_path))
 
 
+def copy_file(from_path, to_path):
+    """Copy a file to a destination path using Python (platform-agnostic)."""
+    Path(to_path).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(from_path, to_path)
+
+
 ##################################
 ## Begin rest of PyDoit tasks here
 ##################################
@@ -162,6 +168,21 @@ for notebook in notebook_tasks.keys():
     notebook_files.append(pyfile_path)
 
 
+def task_copy_notebook_pictures():
+    """Copy the picture the notebook shows to where the built notebook looks for it.
+
+    The notebook links to ../assets, and is built into _output/_notebook_build/.
+    """
+    picture = BASE_DIR / "assets" / "table_1.png"
+    copy = OUTPUT_DIR / "assets" / "table_1.png"
+    return {
+        "actions": [(copy_file, [picture, copy])],
+        "file_dep": [picture],
+        "targets": [copy],
+        "clean": True,
+    }
+
+
 # fmt: off
 def task_run_notebooks():
     """Convert, execute, and export notebooks to HTML.
@@ -220,6 +241,7 @@ def task_generate_pipeline_site():
         "file_dep": [
             "chartbook.toml",
             *notebook_files,
+            OUTPUT_DIR / "assets" / "table_1.png",
             OUTPUT_DIR / "crsp_returns_replication.html",
             OUTPUT_DIR / "crsp_cumulative_returns.html",
         ],
