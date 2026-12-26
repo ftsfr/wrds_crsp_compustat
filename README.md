@@ -2,6 +2,8 @@
 
 Monthly returns of US common stocks, from January 1926 to December 2025, and a replication of the SMB and HML factors of Fama and French (1993).
 
+**Replication.** It replicates the SMB and HML factors and Panels 1-4 of Table 1 in Fama and French (1993): the correlations with Ken French's own factors are 0.997 and 0.993, and the cells of the table are within 3% to 6% of the published ones on average (see the [replication notes](docs_src/replication_notes.md#comparison-with-ken-frenchs-library)).
+
 ## What you get
 
 | File in `_data/` | Content |
@@ -52,7 +54,7 @@ has revised its data.
 
 ## Method
 
-The stock files are CRSP's returns for the universe above. The factors follow the rules of Fama and French (1993): six value-weighted portfolios, formed each June on size and book-to-market. From July 1962 the correlation with Ken French's own factors is 0.997 for SMB and 0.993 for HML.
+The stock files are CRSP's returns for the universe above. The factors follow the rules of Fama and French (1993): six value-weighted portfolios, formed each June on size and book-to-market.
 
 ## Data sources
 
