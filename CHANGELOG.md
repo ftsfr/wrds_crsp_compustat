@@ -2,6 +2,9 @@
 
 ## December 2026
 
+`CRSP_stock_ciz.parquet` no longer has the column `__index_level_0__`, which held row numbers left over from
+the download. The rows and their order are the same, and no other file changed.
+
 ### What was wrong
 
 | Problem | Effect |

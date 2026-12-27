@@ -211,7 +211,7 @@ def main():
     comp.to_parquet(DATA_DIR / "Compustat.parquet")
 
     crsp = pull_CRSP_stock_ciz(wrds_username=WRDS_USERNAME)
-    crsp.to_parquet(DATA_DIR / "CRSP_stock_ciz.parquet")
+    crsp.to_parquet(DATA_DIR / "CRSP_stock_ciz.parquet", index=False)
 
     ccm = pull_CRSP_Comp_Link_Table(wrds_username=WRDS_USERNAME)
     ccm.to_parquet(DATA_DIR / "CRSP_Comp_Link_Table.parquet")
