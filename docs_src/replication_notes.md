@@ -81,8 +81,6 @@ On average a mean is 0.03 away from the paper, and at most 0.14 (big value, wher
 
 **SPACs are in the stock return files.** In 2022 they were up to 11% of the stocks, though less than 1% of the value. To leave them out, use the SIC code in `CRSP_MSF_INDEX_INPUTS.parquet`, as `drop_blank_check_companies` does.
 
-**`CRSP_MSF_INDEX_INPUTS.parquet` lacks the last month of most delisted stocks** (88%), and with it their delisting return, which is -6.5% on average. The query joins on dates in a way that drops that month. Do not compute returns from this file. We use only its SIC codes, for the sort in June. `CRSP_stock_ciz.parquet` is complete.
-
 **Missing book equity in the 1960s.** Compustat has no `seq` for many firms of that time. As in French's library, we then use common equity plus the par value of preferred stock (`ceq + pstk`), or else total assets minus total liabilities (`at - lt`). About 4% of the firms of fiscal years 1962 to 1967 have none of the three and are left out.
 
 ## Papers

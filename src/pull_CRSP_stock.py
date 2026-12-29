@@ -49,6 +49,13 @@ def pull_CRSP_monthly_file(
     Pulls monthly CRSP stock data from a specified start date to end date.
 
     Uses the new CRSP CIZ format (msf_v2 and stksecurityinfohist tables).
+
+    - The industry codes come from stksecurityinfohist, which has the code of each
+      date. `siccd` in msf_v2 is the newest code of the stock, in all its months.
+    - The last record of a stock ends on the day it is delisted, before the month-end.
+      So a record counts here until the next one starts. With the end date instead,
+      the join would drop the last month of a stock, and with it the delisting return.
+
     Delisting returns are now built into mthret, so no separate handling needed.
     """
     # Convert start_date to datetime if it's a string
@@ -61,6 +68,13 @@ def pull_CRSP_monthly_file(
     # CIZ format query using msf_v2 and stksecurityinfohist
     # Delisting returns are now built into mthret - no separate join needed
     query = f"""
+    WITH info AS (
+        SELECT permno, siccd, naics, secinfostartdt,
+            LEAD(secinfostartdt) OVER (
+                PARTITION BY permno ORDER BY secinfostartdt
+            ) AS next_startdt
+        FROM crspm.stksecurityinfohist
+    )
     SELECT
         msf.permno,
         msf.permco,
@@ -72,24 +86,24 @@ def pull_CRSP_monthly_file(
         msf.mthvol,
         msf.mthcumfacshr,
         msf.mthcumfacpr,
-        ssih.primaryexch,
-        ssih.siccd,
-        ssih.naics,
-        ssih.issuertype,
-        ssih.securitytype,
-        ssih.securitysubtype,
-        ssih.sharetype,
-        ssih.usincflg,
-        ssih.tradingstatusflg,
-        ssih.conditionaltype
+        msf.primaryexch,
+        info.siccd,
+        info.naics,
+        msf.issuertype,
+        msf.securitytype,
+        msf.securitysubtype,
+        msf.sharetype,
+        msf.usincflg,
+        msf.tradingstatusflg,
+        msf.conditionaltype
     FROM crspm.msf_v2 AS msf
-    INNER JOIN crspm.stksecurityinfohist AS ssih
-        ON msf.permno = ssih.permno
-        AND ssih.secinfostartdt <= msf.mthcaldt
-        AND msf.mthcaldt <= ssih.secinfoenddt
+    LEFT JOIN info
+        ON msf.permno = info.permno
+        AND info.secinfostartdt <= msf.mthcaldt
+        AND (msf.mthcaldt < info.next_startdt OR info.next_startdt IS NULL)
     WHERE
         msf.mthcaldt BETWEEN '{start_date}' AND '{end_date}'
-        AND ssih.securitytype = 'EQTY'
+        AND msf.securitytype = 'EQTY'
     """
     db = connection(wrds_username)
     df = db.raw_sql(query, date_cols=["mthcaldt"])

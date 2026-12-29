@@ -79,8 +79,7 @@ def load_sic_codes(data_dir=DATA_DIR):
     """SIC code of each stock and month (`permno`, `jdate`, `siccd`).
 
     They come from the second CRSP file of this pipeline, because
-    `CRSP_stock_ciz.parquet` does not have them. That file lacks the last month of
-    most stocks, which does not matter for a sort in June.
+    `CRSP_stock_ciz.parquet` does not have them.
     """
     path = Path(data_dir) / "CRSP_MSF_INDEX_INPUTS.parquet"
     sic = pd.read_parquet(path, columns=["permno", "jdate", "siccd"])

@@ -4,7 +4,7 @@
 
 ### SMB and HML from 2003 on (December 28, 2026)
 
-Only the factor files change (`FF_1993_*.parquet`). The stock return files are the same.
+The factor files change (`FF_1993_*.parquet`), and `CRSP_MSF_INDEX_INPUTS.parquet` gains rows (see below). The stock return files are the same.
 
 | Problem | Effect |
 |---|---|
@@ -23,6 +23,12 @@ Correlation with Ken French's factors, and mean absolute difference (MAD) in per
 | | Now | 0.9995 | 0.056 | 0.9995 | 0.075 |
 
 The largest change in a month is 1.3 percentage points for SMB (November 2022) and 1.4 for HML (November 2024).
+
+### The last month of delisted stocks in `CRSP_MSF_INDEX_INPUTS.parquet` (December 29, 2026)
+
+The file lacked the last month of 23,850 stocks, and with it their delisting return, which is -6.8% on average. The query matched security records on
+their end date, which is the day of the delisting and not the month-end. The file grows from 4,573,128 to 4,596,978 rows, and the old rows are the
+same in every column. No dataset or factor file changes, because they use this file only for industry codes in June.
 
 ### The rest of December
 

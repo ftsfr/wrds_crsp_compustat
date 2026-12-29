@@ -84,7 +84,10 @@ def test_returns_include_the_delisting(crsp):
 
 
 def test_returns_agree_with_prices(data):
-    """Return without dividends = change of the price adjusted for splits."""
+    """Return without dividends = change of the price adjusted for splits.
+
+    Not in the last month of a stock, when the return also has what holders got at the delisting.
+    """
     columns = ["permno", "jdate", "retx", "prc", "cfacpr"]
     df = pd.read_parquet(data("CRSP_MSF_INDEX_INPUTS.parquet"), columns=columns)
     df = df.sort_values(["permno", "jdate"])
@@ -92,7 +95,8 @@ def test_returns_agree_with_prices(data):
     month = df["jdate"].dt.year * 12 + df["jdate"].dt.month
     by_stock = df["permno"]
     change = price / price.groupby(by_stock).shift(1) - 1
-    known = (month.groupby(by_stock).diff() == 1) & change.notna() & df["retx"].notna()
+    goes_on = by_stock == by_stock.shift(-1)
+    known = (month.groupby(by_stock).diff() == 1) & change.notna() & df["retx"].notna() & goes_on
     gap = (change - df["retx"])[known].abs()
     assert (gap < 0.01).mean() > 0.998  # spin-offs and rights are the rest
 
@@ -154,8 +158,37 @@ def test_sic_codes_are_there_for_the_june_sort(data, universe):
     assert not sic.duplicated(["permno", "jdate"]).any()
     june = universe[universe["jdate"].dt.month == 6]
     found = june.merge(sic, how="left", on=["permno", "jdate"])["siccd"]
-    # The others leave in June: that file lacks the last month of a stock
-    assert found.isna().mean() < 0.01
+    assert found.isna().mean() < 0.0001
+
+
+def test_sic_codes_are_those_of_the_date(data):
+    """Apple was a maker of computers (357x) long before it became one of phones (3663).
+
+    CRSP also has a table with the newest code in every month. A sort on that one
+    would use information from the future.
+    """
+    data("CRSP_MSF_INDEX_INPUTS.parquet")
+    sic = ff.load_sic_codes()
+    apple = sic[sic["permno"] == 14593].set_index("jdate")["siccd"]
+    assert apple["1990-06-30"] // 10 == 357
+    assert apple.iloc[-1] == 3663
+
+
+def test_both_crsp_files_have_the_month_of_the_delisting(data, crsp, universe):
+    """Common stocks that left CRSP: their last month is in both files, with the same return.
+
+    CRSP revises a few of these returns between two pulls (25 of 22,000 in December 2026).
+    """
+    path = data("CRSP_MSF_INDEX_INPUTS.parquet")
+    index_inputs = pd.read_parquet(path, columns=["permno", "jdate", "ret"])
+    last = crsp.loc[crsp.groupby("permno")["jdate"].idxmax()]
+    last = last[last["permno"].isin(universe["permno"])]
+    last = last[last["jdate"] < crsp["jdate"].max() - pd.DateOffset(years=2)]
+    assert len(last) > 15_000
+    rows = last.merge(index_inputs, how="left", on=["permno", "jdate"], indicator=True)
+    assert (rows["_merge"] == "both").mean() > 0.999
+    returns = rows.dropna(subset=["mthret", "ret"])
+    assert ((returns["mthret"] - returns["ret"]).abs() < 1e-6).mean() > 0.995
 
 
 def test_blank_check_companies_boom_in_2021(data, universe):
