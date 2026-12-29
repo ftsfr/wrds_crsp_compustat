@@ -110,4 +110,4 @@ Not tested here:
 
 - **The rules** (`test_fama_french_rules.py`): each rule on small made-up data with known answers.
 - **The input** (`test_inputs.py`): units, dates, possible returns, returns against prices, the number and the value of stocks over time, known events, book equity from two annual reports, and the links.
-- **The output** (`test_outputs.py`): Tables 1 and 2 of the paper, French's factors, and the return of the market. Three tests download files from French's website, and are skipped without a connection.
+- **The output** (`test_outputs.py`): Tables 1 and 2 of the paper, French's factors, and the return of the market. Three tests compare with files from French's website, which `uv run doit pull_ken_french` pulls. Without them they are skipped.

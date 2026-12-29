@@ -3,7 +3,7 @@ Do the finished datasets agree with the published numbers, and do they make sens
 
 "The paper" is Fama and French (1993), Tables 1 and 2. "The library" is Ken French's: his
 factors come from WRDS, and his six portfolios and NYSE breakpoints from his website. The
-three tests of the website files are skipped without an internet connection.
+three tests of the website files are skipped if the files have not been pulled.
 """
 
 import re
@@ -14,7 +14,6 @@ import pandas as pd
 import pull_CRSP_Compustat
 import pull_ken_french_data
 import pytest
-import requests
 from compare_to_papers import (
     SAMPLE,
     TABLE1,
@@ -238,15 +237,9 @@ def test_firms_with_two_share_classes_are_never_lost(ff5, permco, name):
 # ---- French's website: six portfolios and breakpoints -----------------------------------------
 
 
-def from_website(load, *args):
-    try:
-        return load(*args)
-    except requests.RequestException:
-        pytest.skip("needs a connection to Ken French's website")
-
-
-def six_portfolios(sheet):
-    df = from_website(pull_ken_french_data.load_sheet, "6_Portfolios_2x3", sheet)
+def six_portfolios(data, sheet):
+    data("french_6_Portfolios_2x3.csv")
+    df = pull_ken_french_data.load_sheet("6_Portfolios_2x3", sheet)
     df["Date"] = df["Date"] + pd.offsets.MonthEnd(0)
     # ME1 is the lower half of market equity, BM2 the middle of BE/ME
     df = df.set_index("Date").astype(float)
@@ -257,7 +250,7 @@ def six_portfolios(sheet):
 def test_six_portfolios(data):
     ours = pd.read_parquet(data("FF_1993_vwret.parquet"))
     ours = 100 * ours.pivot(index="jdate", columns="sbport", values="vwret")
-    gap = (ours - six_portfolios("0")).dropna().abs()
+    gap = (ours - six_portfolios(data, "0")).dropna().abs()
     # Percent a month. Big value holds few firms, so one firm in another group counts
     limits = {"SL": 0.16, "SME": 0.14, "SH": 0.12, "BL": 0.08, "BME": 0.16, "BH": 0.25}
     assert (gap["1970":].mean() < pd.Series(limits)[gap.columns]).all()
@@ -267,7 +260,7 @@ def test_six_portfolios(data):
 def test_number_of_firms_in_the_six_portfolios(data):
     ours = pd.read_parquet(data("FF_1993_vwret_n.parquet"))
     ours = ours.pivot(index="jdate", columns="sbport", values="n_firms").sum(axis=1)
-    ratio = (ours / six_portfolios("2").sum(axis=1)).dropna()
+    ratio = (ours / six_portfolios(data, "2").sum(axis=1)).dropna()
     assert ratio["1975":].between(0.90, 1.04).all()
     # Until the 1960s his library has book equity from Moody's manuals, which we do not have
     assert ratio["1963-07-31"] < 0.75
@@ -275,7 +268,8 @@ def test_number_of_firms_in_the_six_portfolios(data):
 
 def test_nyse_breakpoints(data, crsp):
     """French's file has the number of NYSE firms and every fifth percentile of size."""
-    text = from_website(pull_ken_french_data._download_and_extract_csv, "ME_Breakpoints")
+    data("french_ME_Breakpoints.csv")
+    text = pull_ken_french_data.load_csv("ME_Breakpoints")
     rows = [line.split(",") for line in text.splitlines() if re.match(r"\s*\d{6},", line)]
     library = pd.DataFrame(rows).astype(float)
     library.index = pd.to_datetime(library[0].astype(int).astype(str), format="%Y%m")

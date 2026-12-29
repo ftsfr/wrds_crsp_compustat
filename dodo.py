@@ -20,6 +20,9 @@ OUTPUT_DIR = BASE_DIR / "_output"
 DATAFRAME_DOCS = sorted(Path("docs_src/dataframes").glob("*.md"))
 OS_TYPE = "nix" if platform.system() != "Windows" else "windows"
 
+# A download that fails stops only the tasks that need it.
+DOIT_CONFIG = {"continue": True}
+
 
 ## Helpers for handling Jupyter Notebook tasks
 os.environ["PYDEVD_DISABLE_FILE_VALIDATION"] = "1"
@@ -85,7 +88,7 @@ def task_config():
 
 
 def task_pull_wrds():
-    """Pull CRSP and Compustat data from WRDS, over one login (one Duo request)."""
+    """Pull CRSP and Compustat data from WRDS (one WRDS login, one Duo request)."""
     return {
         "actions": ["python src/pull_wrds.py"],
         "file_dep": [
@@ -102,6 +105,21 @@ def task_pull_wrds():
             DATA_DIR / "FF_FACTORS.parquet",
         ],
         "verbosity": 2,
+        "task_dep": ["config"],
+    }
+
+
+def task_pull_ken_french():
+    """Pull portfolios and NYSE breakpoints from Ken French's website (public), for the comparison in the tests."""
+    return {
+        "actions": ["python src/pull_ken_french_data.py"],
+        "file_dep": ["src/pull_ken_french_data.py"],
+        "targets": [
+            DATA_DIR / "french_6_Portfolios_2x3.csv",
+            DATA_DIR / "french_ME_Breakpoints.csv",
+        ],
+        "verbosity": 2,
+        "task_dep": ["config"],
     }
 
 
@@ -179,12 +197,15 @@ def task_test():
             *sorted(Path("src").glob("*.py")),
             *sorted(Path("tests").glob("*.py")),
             "chartbook.toml",
+            "dodo.py",
             *DATAFRAME_DOCS,
             DATA_DIR / "CRSP_stock_ciz.parquet",
             DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
             DATA_DIR / "Compustat.parquet",
             DATA_DIR / "CRSP_Comp_Link_Table.parquet",
             DATA_DIR / "FF_FACTORS.parquet",
+            DATA_DIR / "french_6_Portfolios_2x3.csv",
+            DATA_DIR / "french_ME_Breakpoints.csv",
             DATA_DIR / "FF_1993_factors.parquet",
             DATA_DIR / "FF_1993_vwret.parquet",
             DATA_DIR / "FF_1993_vwret_n.parquet",

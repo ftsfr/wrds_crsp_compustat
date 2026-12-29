@@ -1,18 +1,26 @@
-"""Helper module to load Ken French data library datasets.
+"""Pull and load files of Ken French's data library, for the comparison in the tests.
 
-This module downloads data directly from Ken French's website and parses it
-in a format compatible with the test suite.
+The files are public. The script saves each one in _data as it is posted, and
+`load_csv` and `load_sheet` read it there.
 """
 
 import io
 import zipfile
+from pathlib import Path
 
 import pandas as pd
 import requests
 
+import chartbook
+
+BASE_DIR = chartbook.env.get_project_root()
+DATA_DIR = BASE_DIR / "_data"
 
 # Base URL for Ken French data library
 BASE_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
+
+# What the tests read: the six portfolios on size and BE/ME, and the NYSE breakpoints
+DATASETS = ["6_Portfolios_2x3", "ME_Breakpoints"]
 
 
 def _download_and_extract_csv(dataset_name):
@@ -37,6 +45,18 @@ def _download_and_extract_csv(dataset_name):
         csv_name = [n for n in zf.namelist() if n.endswith(".CSV") or n.endswith(".csv")][0]
         with zf.open(csv_name) as f:
             return f.read().decode("utf-8")
+
+
+def pull_ken_french(data_dir=DATA_DIR):
+    """Save every file. Nothing is saved unless all of them arrive."""
+    files = {name: _download_and_extract_csv(name) for name in DATASETS}
+    for name, content in files.items():
+        (Path(data_dir) / f"french_{name}.csv").write_bytes(content.encode("utf-8"))
+
+
+def load_csv(dataset_name, data_dir=DATA_DIR):
+    """The text of a saved file."""
+    return (Path(data_dir) / f"french_{dataset_name}.csv").read_bytes().decode("utf-8")
 
 
 def _parse_csv_sections(csv_content):
@@ -151,8 +171,8 @@ def _parse_section(header_line, data_lines):
         return None
 
 
-def load_sheet(dataset_name, sheet_name="0"):
-    """Load a sheet from the Ken French data library.
+def load_sheet(dataset_name, sheet_name="0", data_dir=DATA_DIR):
+    """Load a sheet of a saved file of the Ken French data library.
 
     Parameters
     ----------
@@ -160,13 +180,15 @@ def load_sheet(dataset_name, sheet_name="0"):
         Name of the dataset (e.g., "6_Portfolios_2x3", "F-F_Research_Data_Factors")
     sheet_name : str
         The sheet/table index as a string (e.g., "0", "1", etc.)
+    data_dir : Path
+        The folder with the saved files
 
     Returns
     -------
     pd.DataFrame
         DataFrame with a "Date" column and the data columns from the selected sheet.
     """
-    csv_content = _download_and_extract_csv(dataset_name)
+    csv_content = load_csv(dataset_name, data_dir)
     sections = _parse_csv_sections(csv_content)
 
     sheet_idx = int(sheet_name)
@@ -174,3 +196,9 @@ def load_sheet(dataset_name, sheet_name="0"):
         raise ValueError(f"Sheet index {sheet_idx} out of range. Only {len(sections)} sheets available.")
 
     return sections[sheet_idx]
+
+
+if __name__ == "__main__":
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    pull_ken_french()
+    print(f">> Saved {', '.join(DATASETS)}")
