@@ -23,6 +23,11 @@ description = "Summary statistics and visualization of CRSP stock returns and Fa
 path = "_output/_notebook_build/summary_crsp_compustat_ipynb.ipynb"
 publish = true
 
+[notes.replication_notes]
+name = "Replication notes"
+description = "Method, comparisons with the papers or the source, and limits of the data"
+path = "./docs_src/replication_notes.md"
+
 [dataframes.ftsfr_CRSP_monthly_stock_ret]
 name = "ftsfr_CRSP_monthly_stock_ret"
 description = "CRSP monthly stock returns (including dividends and delisting returns), U.S. common stocks on NYSE, AMEX and NASDAQ, in long format"
