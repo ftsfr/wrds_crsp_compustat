@@ -54,43 +54,7 @@ restrictions = "Yes"
 pull_method = "Pulled from WRDS CRSP database"
 path = "./_data/ftsfr_CRSP_monthly_stock_ret.parquet"
 date_col = "ds"
-docs = """
-## CRSP Monthly Stock Returns
-
-Monthly stock returns from CRSP (including dividends).
-
-### Columns
-
-| Column | Description |
-|--------|-------------|
-| unique_id | CRSP PERMNO (permanent security identifier) |
-| ds | Last trading day of the month (not always the calendar month end) |
-| y | Monthly return (including dividends) |
-
-### Data Source
-
-CRSP Monthly Stock File via WRDS (CIZ format)
-
-### Universe
-
-- Common stocks: `securitytype='EQTY'`, `securitysubtype='COM'`, `sharetype='NS'`
-- U.S. incorporated companies (`usincflg='Y'`) with issuer type `CORP` or `ACOR`.
-  REITs, ADRs, units and shares of beneficial interest are not included
-- NYSE, AMEX and NASDAQ, with regular-way trading (`conditionaltype='RW'`) and
-  active status (`tradingstatusflg='A'`)
-
-This equals share codes 10 and 11 and exchange codes 1, 2 and 3 in the old CRSP
-format. A stock is also kept in the month in which it leaves this universe, if it
-was in it at the end of the previous month and has a return. Without that rule,
-the return of the month in which a stock is suspended would be missing.
-
-### Notes
-
-- Delisting returns are included by CRSP. CRSP does not fill in missing ones
-  (Shumway 1997 proposes -30%), and neither do we.
-- Months without a return are not in the file. After such a gap, a return covers
-  the current month only, so compounding across a gap misses the change in between.
-"""
+docs_path = "./docs_src/dataframes/ftsfr_CRSP_monthly_stock_ret.md"
 
 [dataframes.ftsfr_CRSP_monthly_stock_retx]
 name = "ftsfr_CRSP_monthly_stock_retx"
@@ -123,44 +87,7 @@ restrictions = "Yes"
 pull_method = "Pulled from WRDS CRSP database"
 path = "./_data/ftsfr_CRSP_monthly_stock_retx.parquet"
 date_col = "ds"
-docs = """
-## CRSP Monthly Stock Returns (Ex-Dividend)
-
-Monthly stock returns from CRSP excluding dividends. The rows are the same as in
-`ftsfr_CRSP_monthly_stock_ret`.
-
-### Columns
-
-| Column | Description |
-|--------|-------------|
-| unique_id | CRSP PERMNO (permanent security identifier) |
-| ds | Last trading day of the month (not always the calendar month end) |
-| y | Monthly return (excluding dividends) |
-
-### Data Source
-
-CRSP Monthly Stock File via WRDS (CIZ format)
-
-### Universe
-
-- Common stocks: `securitytype='EQTY'`, `securitysubtype='COM'`, `sharetype='NS'`
-- U.S. incorporated companies (`usincflg='Y'`) with issuer type `CORP` or `ACOR`.
-  REITs, ADRs, units and shares of beneficial interest are not included
-- NYSE, AMEX and NASDAQ, with regular-way trading (`conditionaltype='RW'`) and
-  active status (`tradingstatusflg='A'`)
-
-This equals share codes 10 and 11 and exchange codes 1, 2 and 3 in the old CRSP
-format. A stock is also kept in the month in which it leaves this universe, if it
-was in it at the end of the previous month and has a return. Without that rule,
-the return of the month in which a stock is suspended would be missing.
-
-### Notes
-
-- Delisting returns are included by CRSP. CRSP does not fill in missing ones
-  (Shumway 1997 proposes -30%), and neither do we.
-- Months without a return are not in the file. After such a gap, a return covers
-  the current month only, so compounding across a gap misses the change in between.
-"""
+docs_path = "./docs_src/dataframes/ftsfr_CRSP_monthly_stock_retx.md"
 
 [dataframes.crsp_monthly_stock]
 name = "crsp_monthly_stock"
@@ -194,32 +121,7 @@ restrictions = "Yes"
 pull_method = "Pulled from WRDS CRSP database"
 path = "./_data/CRSP_stock_ciz.parquet"
 date_col = "mthcaldt"
-docs = """
-## CRSP Monthly Stock File (CIZ format)
-
-The full CRSP monthly stock file (`crsp.msf_v2`), unfiltered. Downstream
-consumers should filter the universe themselves (e.g.,
-`securitytype == 'EQTY'` for a broad equity universe, or add
-`securitysubtype == 'COM'` and `usincflg == 'Y'` for U.S. common stocks).
-
-### Key columns
-
-| Column | Description |
-|--------|-------------|
-| permno | CRSP permanent security identifier |
-| mthcaldt | Last trading day of the month |
-| mthret | Monthly return (including dividends and the delisting return, if CRSP has one) |
-| mthretx | Monthly return (excluding dividends) |
-| shrout | Shares outstanding (thousands) |
-| mthprc | Month-end price |
-| securitytype, securitysubtype, sharetype, usincflg, issuertype | Universe filter fields |
-
-Market capitalization can be computed as `shrout * abs(mthprc)`.
-
-### Data Source
-
-CRSP Monthly Stock File via WRDS (CIZ format, Flat File Format 2.0)
-"""
+docs_path = "./docs_src/dataframes/crsp_monthly_stock.md"
 
 [charts.crsp_returns_replication]
 name = "CRSP Monthly Stock Returns"

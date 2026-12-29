@@ -9,6 +9,8 @@ The method in detail, comparisons with the papers, and limits of the data. For h
 - **Date**: `ds` is the last trading day of the month, which is not always the calendar month end. The factor files use the calendar month end, so match them by year and month.
 - **Delisting returns**: CRSP includes them in this format. CRSP does not fill in missing ones (Shumway 1997 proposes -30%), and neither do we.
 - **Gaps**: Months without a return are not in the file. In the current CRSP format, the first return after a gap covers that month only. Compounding across a gap misses the change in between.
+- **First month**: The first return of a stock runs from its first closing price to the end of that month. For Facebook in May 2012, it starts at the close of the first trading day and not at the offer price.
+- **Price in the month of a delisting**: `mthprc` is the last price on the exchange, while the return also has the delisting return. The two match in only a quarter of these months, and in 99.9% of all others.
 
 ## Fama-French Factor Construction
 

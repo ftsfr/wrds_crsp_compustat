@@ -17,6 +17,7 @@ sys.path.insert(1, "./src/")
 BASE_DIR = chartbook.env.get_project_root()
 DATA_DIR = BASE_DIR / "_data"
 OUTPUT_DIR = BASE_DIR / "_output"
+DATAFRAME_DOCS = sorted(Path("docs_src/dataframes").glob("*.md"))
 OS_TYPE = "nix" if platform.system() != "Windows" else "windows"
 
 
@@ -177,6 +178,8 @@ def task_test():
         "file_dep": [
             *sorted(Path("src").glob("*.py")),
             *sorted(Path("tests").glob("*.py")),
+            "chartbook.toml",
+            *DATAFRAME_DOCS,
             DATA_DIR / "CRSP_stock_ciz.parquet",
             DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
             DATA_DIR / "Compustat.parquet",
@@ -289,6 +292,7 @@ def task_generate_pipeline_site():
         "actions": ["chartbook docs build -f"],
         "file_dep": [
             "chartbook.toml",
+            *DATAFRAME_DOCS,
             *notebook_files,
             OUTPUT_DIR / "assets" / "table_1.png",
             OUTPUT_DIR / "crsp_returns_replication.html",
