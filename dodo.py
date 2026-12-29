@@ -113,6 +113,7 @@ def task_calc_fama_french():
             "src/pull_CRSP_Compustat.py",
             DATA_DIR / "Compustat.parquet",
             DATA_DIR / "CRSP_stock_ciz.parquet",
+            DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
             DATA_DIR / "CRSP_Comp_Link_Table.parquet",
             DATA_DIR / "FF_FACTORS.parquet",
         ],
@@ -145,6 +146,53 @@ def task_create_ftsfr_datasets():
     }
 
 
+def task_compare_to_papers():
+    """Write our numbers next to the published ones."""
+    return {
+        "actions": ["python src/compare_to_papers.py"],
+        "file_dep": [
+            "src/compare_to_papers.py",
+            "src/calc_Fama_French_1993.py",
+            DATA_DIR / "Compustat.parquet",
+            DATA_DIR / "CRSP_stock_ciz.parquet",
+            DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
+            DATA_DIR / "CRSP_Comp_Link_Table.parquet",
+            DATA_DIR / "FF_FACTORS.parquet",
+            DATA_DIR / "FF_1993_factors.parquet",
+        ],
+        "targets": [
+            OUTPUT_DIR / "ff1993_table1.csv",
+            OUTPUT_DIR / "ff1993_table2_portfolios.csv",
+            OUTPUT_DIR / "ff1993_table2_factors.csv",
+            OUTPUT_DIR / "library_comparison.csv",
+        ],
+        "verbosity": 2,
+    }
+
+
+def task_test():
+    """Check the input data, the code and the finished datasets."""
+    return {
+        "actions": ["python -m pytest -q"],
+        "file_dep": [
+            *sorted(Path("src").glob("*.py")),
+            *sorted(Path("tests").glob("*.py")),
+            DATA_DIR / "CRSP_stock_ciz.parquet",
+            DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
+            DATA_DIR / "Compustat.parquet",
+            DATA_DIR / "CRSP_Comp_Link_Table.parquet",
+            DATA_DIR / "FF_FACTORS.parquet",
+            DATA_DIR / "FF_1993_factors.parquet",
+            DATA_DIR / "FF_1993_vwret.parquet",
+            DATA_DIR / "FF_1993_vwret_n.parquet",
+            DATA_DIR / "ftsfr_CRSP_monthly_stock_ret.parquet",
+            DATA_DIR / "ftsfr_CRSP_monthly_stock_retx.parquet",
+        ],
+        "verbosity": 2,
+        "task_dep": ["compare_to_papers"],
+    }
+
+
 notebook_tasks = {
     "summary_crsp_compustat_ipynb": {
         "path": "./src/summary_crsp_compustat_ipynb.py",
@@ -154,6 +202,7 @@ notebook_tasks = {
             DATA_DIR / "ftsfr_CRSP_monthly_stock_ret.parquet",
             DATA_DIR / "Compustat.parquet",
             DATA_DIR / "CRSP_stock_ciz.parquet",
+            DATA_DIR / "CRSP_MSF_INDEX_INPUTS.parquet",
             DATA_DIR / "CRSP_Comp_Link_Table.parquet",
             DATA_DIR / "FF_FACTORS.parquet",
             DATA_DIR / "FF_1993_factors.parquet",

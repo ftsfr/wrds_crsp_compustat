@@ -2,6 +2,30 @@
 
 ## December 2026
 
+### SMB and HML from 2003 on (December 28, 2026)
+
+Only the factor files change (`FF_1993_*.parquet`). The stock return files are the same.
+
+| Problem | Effect |
+|---|---|
+| Alphabet had no portfolio in 2014-2022, and Berkshire Hathaway none in 2010-2015. Compustat is linked to one share class of a firm, and we looked only for a link of the largest class. Now the link of another class counts | 443 firm-years added since 1973. Alphabet alone was up to 3.7% of the value of all portfolios |
+| Blank check companies (SPACs) counted as NYSE stocks for the size median, and had a place in the portfolios | The median was 19% too low in June 2022 and 6% to 14% in the other years since 2020 |
+
+Correlation with Ken French's factors, and mean absolute difference (MAD) in percent per month:
+
+| Period | | SMB correlation | SMB MAD | HML correlation | HML MAD |
+|---|---|---|---|---|---|
+| From July 1961 | Before | 0.9966 | 0.153 | 0.9925 | 0.230 |
+| | Now | 0.9975 | 0.122 | 0.9938 | 0.190 |
+| From January 1970 | Before | 0.9979 | 0.121 | 0.9960 | 0.183 |
+| | Now | 0.9990 | 0.085 | 0.9974 | 0.137 |
+| From July 2010 | Before | 0.9943 | 0.182 | 0.9948 | 0.238 |
+| | Now | 0.9995 | 0.056 | 0.9995 | 0.075 |
+
+The largest change in a month is 1.3 percentage points for SMB (November 2022) and 1.4 for HML (November 2024).
+
+### The rest of December
+
 `CRSP_stock_ciz.parquet` no longer has the column `__index_level_0__`, which held row numbers left over from
 the download. The rows and their order are the same, and no other file changed.
 
@@ -24,7 +48,7 @@ the download. The rows and their order are the same, and no other file changed.
 
 ### Effect on the comparison with Ken French's library
 
-Monthly returns through December 2025. MAD is the mean absolute difference, in percent per month. "Before" is the code before December 2026, on the data pulled in February 2026. "Now" is the present code, on the data pulled on December 23, 2026. Our series begins in July 1961, but the table starts in July 1962, so that both rows cover the same months.
+Monthly returns through December 2025. MAD is the mean absolute difference, in percent per month. "Before" is the code before December 2026, on the data pulled in February 2026. "Now" is the code of December 23, 2026, on the data pulled that day. Our series begins in July 1961, but the table starts in July 1962, so that both rows cover the same months.
 
 | Period | | SMB correlation | SMB MAD | HML correlation | HML MAD |
 |---|---|---|---|---|---|
@@ -35,7 +59,7 @@ Monthly returns through December 2025. MAD is the mean absolute difference, in p
 | July 1963 - June 1967 | Before | 0.943 | 0.760 | 0.794 | 0.930 |
 | | Now | 0.987 | 0.355 | 0.913 | 0.577 |
 
-The fit is weakest in 1963-1967. The portfolios hold fewer firms in those years. We have not found out what else differs.
+The fit is weakest in 1963-1967, when French's library has book equity from Moody's manuals that we do not have.
 
 ### Effect on the comparison with Table 1 of the paper
 

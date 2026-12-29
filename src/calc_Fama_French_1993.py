@@ -15,7 +15,11 @@ follow Ken French's current data library instead:
   divided by the firm's market equity at the end of December of t-1.
 - Market equity is summed over a company's share classes (permco). The largest
   class in June (permno) represents the firm from July of t to June of t+1, and
-  book equity comes from the Compustat firm (gvkey) linked to that class.
+  book equity comes from the Compustat firm (gvkey) linked to that class, or to
+  another class of the firm if that class has no link of its own.
+- Blank check companies (SPACs, SIC 6799) are not in the universe of the
+  factors from 2003 on. The paper is older than SPACs. The counts of French's
+  library show that he leaves them out.
 - Deferred taxes are not added for fiscal years ending in 1993 or later. This
   is French's library since August 2016 (FASB 109). The paper's sample ends in
   1991, so the paper is silent on it.
@@ -37,6 +41,8 @@ del Pozo for use in the course "Full Stack Quantitative Finance" by
 Jeremy Bejarano.
 
 """
+
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -60,6 +66,39 @@ FASB109_FIRST_YEAR = 1993
 # with the lower rank is used. LC and LU are CRSP's regular links. LD marks a
 # duplicate: another gvkey is the better link to that security.
 LINKTYPE_RANK = {"LC": 0, "LU": 0, "LS": 1, "LX": 2, "LN": 3, "LD": 4}
+
+
+# SIC code "Investors, not elsewhere classified". CRSP gives it to blank check
+# companies (SPACs) until they have bought a business. SPACs exist since 2003. A
+# few firms had the code before, and the paper has no rule against them.
+BLANK_CHECK_SIC = 6799
+BLANK_CHECK_FIRST_YEAR = 2003
+
+
+def load_sic_codes(data_dir=DATA_DIR):
+    """SIC code of each stock and month (`permno`, `jdate`, `siccd`).
+
+    They come from the second CRSP file of this pipeline, because
+    `CRSP_stock_ciz.parquet` does not have them. That file lacks the last month of
+    most stocks, which does not matter for a sort in June.
+    """
+    path = Path(data_dir) / "CRSP_MSF_INDEX_INPUTS.parquet"
+    sic = pd.read_parquet(path, columns=["permno", "jdate", "siccd"])
+    return sic.assign(siccd=pd.to_numeric(sic["siccd"]))
+
+
+def drop_blank_check_companies(crsp, sic):
+    """Leave out companies that hold only cash and look for a business to buy.
+
+    In June 2022 they are 141 of the 1,400 NYSE stocks. All of them are small, so
+    they would lower the NYSE size median by a fifth.
+    """
+    blank = (sic["siccd"] == BLANK_CHECK_SIC) & (
+        sic["jdate"].dt.year >= BLANK_CHECK_FIRST_YEAR
+    )
+    blank = sic.loc[blank, ["permno", "jdate"]]
+    keys = pd.MultiIndex.from_frame(crsp[["permno", "jdate"]])
+    return crsp[~keys.isin(pd.MultiIndex.from_frame(blank))]
 
 
 def stockholders_equity(comp):
@@ -308,7 +347,7 @@ def book_to_market_bucket(row):
     return value
 
 
-def merge_CRSP_and_Compustat(crsp_jun, comp, ccm):
+def merge_CRSP_and_Compustat(crsp_jun, comp, ccm, crsp):
     """
     Merge CRSP and Compustat data to compute the book-to-market ratio (beme).
 
@@ -316,6 +355,11 @@ def merge_CRSP_and_Compustat(crsp_jun, comp, ccm):
     Compustat firm linked to that permno, for the last fiscal year ending in
     calendar year t-1. If several Compustat firms are linked to the permno, the
     one with the better link type is used (see LINKTYPE_RANK).
+
+    Compustat links a firm to one share class, which is not always the largest
+    one. The link of Alphabet is to class A, and class C was larger in 2014 to
+    2022. If the largest class has no link, the link of another class of the firm
+    (permco) is used. `crsp` tells which classes belong to a firm.
     """
     ccm = ccm.copy()
     # if linkenddt is missing then set to today date
@@ -340,8 +384,22 @@ def merge_CRSP_and_Compustat(crsp_jun, comp, ccm):
     ).drop_duplicates(["permno", "jdate"])
     ccm2 = ccm2[["gvkey", "permno", "datadate", "yearend", "jdate", "be", "count"]]
 
-    # link comp and crsp
-    ccm_jun = pd.merge(crsp_jun, ccm2, how="inner", on=["permno", "jdate"])
+    # link comp and crsp, first by share class, then by firm
+    own = pd.merge(crsp_jun, ccm2, how="inner", on=["permno", "jdate"])
+    linked = pd.MultiIndex.from_frame(own[["permno", "jdate"]])
+    keys = pd.MultiIndex.from_frame(crsp_jun[["permno", "jdate"]])
+    classes = crsp[["permno", "permco"]].drop_duplicates()
+    by_firm = (
+        pd.merge(ccm2, classes, how="inner", on="permno")
+        .sort_values(["permco", "jdate", "permno"])
+        .drop_duplicates(["permco", "jdate"])
+        .drop(columns="permno")
+    )
+    other = pd.merge(
+        crsp_jun[~keys.isin(linked)], by_firm, how="inner", on=["permco", "jdate"]
+    )
+    ccm_jun = pd.concat([own, other]).sort_values(["permno", "jdate"])
+    ccm_jun = ccm_jun.reset_index(drop=True)
     ccm_jun["beme"] = ccm_jun["be"] * 1000 / ccm_jun["dec_me"]
     return ccm_jun
 
@@ -432,9 +490,11 @@ def create_fama_french_portfolios(data_dir=DATA_DIR):
 
     ## Prep Data
     comp = calc_book_equity_and_years_in_compustat(comp)
-    crsp_me = calculate_market_equity(subset_CRSP_to_common_stock_and_exchanges(crsp))
+    universe = subset_CRSP_to_common_stock_and_exchanges(crsp)
+    universe = drop_blank_check_companies(universe, load_sic_codes(data_dir))
+    crsp_me = calculate_market_equity(universe)
     crsp_jun = get_june_market_equity(crsp_me)
-    ccm_jun = merge_CRSP_and_Compustat(crsp_jun, comp, ccm)
+    ccm_jun = merge_CRSP_and_Compustat(crsp_jun, comp, ccm, crsp)
 
     ## Form Fama French Factors
     june = assign_size_and_bm_portfolios(ccm_jun, crsp_me)
@@ -551,9 +611,11 @@ def build_25_size_beme_portfolios(data_dir=DATA_DIR):
     ccm = pull_CRSP_Compustat.load_CRSP_Comp_Link_Table(data_dir=data_dir)
 
     comp = calc_book_equity_and_years_in_compustat(comp)
-    crsp_me = calculate_market_equity(subset_CRSP_to_common_stock_and_exchanges(crsp))
+    universe = subset_CRSP_to_common_stock_and_exchanges(crsp)
+    universe = drop_blank_check_companies(universe, load_sic_codes(data_dir))
+    crsp_me = calculate_market_equity(universe)
     crsp_jun = get_june_market_equity(crsp_me)
-    ccm_jun = merge_CRSP_and_Compustat(crsp_jun, comp, ccm)
+    ccm_jun = merge_CRSP_and_Compustat(crsp_jun, comp, ccm, crsp)
     return sort_into_25_portfolios(ccm_jun, crsp_me)
 
 

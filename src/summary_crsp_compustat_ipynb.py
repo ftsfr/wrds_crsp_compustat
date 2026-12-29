@@ -447,8 +447,6 @@ panels["n_firms"].round(1)
 
 # %% [markdown]
 # The remaining differences from the published values come at least in part from
-# missing stockholders' equity (SEQ) in Compustat for the 1960s, which removes
-# firms from the first formation years, and possibly from revisions of CRSP and
-# Compustat since 1993. The
-# unit test `test_table1_panels` in `test_calc_Fama_French_1993.py` holds
-# these panels to tolerances calibrated against the published table.
+# firms without book equity in Compustat in the 1960s, and possibly from revisions
+# of CRSP and Compustat since 1993. The tests in `tests/test_outputs.py` keep
+# these panels, and Table 2 of the paper, close to the published numbers.

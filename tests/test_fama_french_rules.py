@@ -1,7 +1,7 @@
 """Tests of the portfolio rules on small made-up data.
 
 These tests need no licensed data and no internet connection. The tests in
-`test_calc_Fama_French_1993.py` use the real data.
+`test_inputs.py` and `test_outputs.py` use the real data.
 """
 
 import calc_Fama_French_1993 as ff
@@ -169,7 +169,8 @@ def test_december_me_is_matched_by_firm_and_must_exist():
 
 
 def test_one_book_equity_per_firm_and_june():
-    june = june_table(stock(11, 1, "1999-12-31", "2000-06-30"))
+    crsp = stock(11, 1, "1999-12-31", "2000-06-30")
+    june = june_table(crsp)
     comp = pd.concat(
         [
             # Two fiscal year ends in 1999: the later one counts
@@ -180,7 +181,7 @@ def test_one_book_equity_per_firm_and_june():
     )
     comp = ff.calc_book_equity_and_years_in_compustat(comp)
     ccm = pd.DataFrame([link("000", 11, "LD"), link("001", 11, "LC")])
-    linked = ff.merge_CRSP_and_Compustat(june, comp, ccm)
+    linked = ff.merge_CRSP_and_Compustat(june, comp, ccm, crsp)
     assert len(linked) == 1
     assert linked["gvkey"].iloc[0] == "001"
     assert linked["be"].iloc[0] == 3.0
@@ -204,11 +205,58 @@ def test_book_equity_belongs_to_the_largest_june_class():
     )
     comp = ff.calc_book_equity_and_years_in_compustat(comp)
     ccm = pd.DataFrame([link("tracker", 12), link("parent", 11)])
-    linked = ff.merge_CRSP_and_Compustat(june_table(crsp), comp, ccm)
+    linked = ff.merge_CRSP_and_Compustat(june_table(crsp), comp, ccm, crsp)
     assert linked[["permno", "gvkey", "be"]].values.tolist() == [[11, "parent", 4.0]]
 
 
+def test_a_firm_linked_through_its_smaller_class_is_kept():
+    """Alphabet: the link is to class A, but class C was larger in 2014 to 2022."""
+    crsp = pd.concat(
+        [
+            stock(11, 1, "1999-12-31", "2000-06-30", price=40.0),  # linked
+            stock(12, 1, "1999-12-31", "2000-06-30", price=60.0),  # larger, no link
+            stock(21, 2, "1999-12-31", "2000-06-30"),  # another firm, no link
+        ]
+    )
+    comp = ff.calc_book_equity_and_years_in_compustat(
+        funda("goog", ["1998-12-31", "1999-12-31"], seq=5.0)
+    )
+    ccm = pd.DataFrame([link("goog", 11)])
+    linked = ff.merge_CRSP_and_Compustat(june_table(crsp), comp, ccm, crsp)
+    assert linked[["permno", "gvkey"]].values.tolist() == [[12, "goog"]]
+    # $5 million of book equity over both classes, 100 shares at $40 and at $60
+    assert linked["beme"].iloc[0] == pytest.approx(5.0 * 1000 / 10_000)
+
+
+def test_book_equity_is_of_the_last_calendar_year():
+    """June 2000 uses fiscal years that end in 1999, not in early 2000 or in 1998."""
+    crsp = stock(11, 1, "1999-12-31", "2000-06-30")
+    dates = ["1998-12-31", "1999-01-31", "2000-01-31"]
+    comp = ff.calc_book_equity_and_years_in_compustat(funda("1", dates, seq=[1.0, 2.0, 3.0]))
+    ccm = pd.DataFrame([link("1", 11)])
+    linked = ff.merge_CRSP_and_Compustat(june_table(crsp), comp, ccm, crsp)
+    assert linked["be"].tolist() == [2.0]
+
+
 ## Breakpoints and portfolios
+
+
+def test_blank_check_companies_leave_the_universe_until_they_buy_a_business():
+    crsp = pd.concat(
+        [stock(1, 1, "2021-05-31", "2021-07-31"), stock(2, 2, "2021-05-31", "2021-07-31")]
+    )
+    sic = crsp[["permno", "jdate"]].assign(siccd=2834.0)
+    sic.loc[(sic["permno"] == 1) & (sic["jdate"] < "2021-07-01"), "siccd"] = 6799.0
+    # A stock without a SIC code stays
+    sic = sic[~((sic["permno"] == 2) & (sic["jdate"] == "2021-07-31"))]
+    left = ff.drop_blank_check_companies(crsp, sic)
+    assert len(left) == 4
+    assert left[left.permno == 1]["jdate"].dt.month.tolist() == [7]
+    assert left[left.permno == 2]["jdate"].dt.month.tolist() == [5, 6, 7]
+    # Before 2003 the code did not mean a SPAC
+    old = crsp.assign(jdate=crsp["jdate"] - pd.DateOffset(years=30))
+    old_sic = old[["permno", "jdate"]].assign(siccd=6799.0)
+    assert len(ff.drop_blank_check_companies(old, old_sic)) == 6
 
 
 def cross_section():
@@ -230,6 +278,7 @@ def test_size_breakpoint_uses_nyse_stocks_without_compustat_data():
         ff.get_june_market_equity(crsp_me),
         ff.calc_book_equity_and_years_in_compustat(comp),
         ccm,
+        crsp,
     )
     june = ff.assign_size_and_bm_portfolios(linked, crsp_me)
     # The median of all six firms is 350. Among the three with book equity it
@@ -343,6 +392,7 @@ def test_whole_chain_counts_each_firm_once():
         ff.get_june_market_equity(crsp_me),
         ff.calc_book_equity_and_years_in_compustat(comp),
         pd.DataFrame(links),
+        crsp,
     )
     held = ff.hold_portfolios(ff.assign_size_and_bm_portfolios(linked, crsp_me), crsp)
     july = held[held["jdate"] == pd.Timestamp("2000-06-30") + MonthEnd(1)]
@@ -389,14 +439,15 @@ def test_universe_leaves_out(change):
 
 
 def test_link_must_be_valid_in_june():
-    june = june_table(stock(11, 1, "1999-12-31", "2000-06-30"))
+    crsp = stock(11, 1, "1999-12-31", "2000-06-30")
+    june = june_table(crsp)
     comp = ff.calc_book_equity_and_years_in_compustat(
         funda("001", ["1998-12-31", "1999-12-31"])
     )
     ended = dict(link("001", 11), linkenddt=pd.Timestamp("2000-05-31"))
     not_begun = dict(link("001", 11), linkdt=pd.Timestamp("2000-07-31"))
-    assert ff.merge_CRSP_and_Compustat(june, comp, pd.DataFrame([ended])).empty
-    assert ff.merge_CRSP_and_Compustat(june, comp, pd.DataFrame([not_begun])).empty
+    assert ff.merge_CRSP_and_Compustat(june, comp, pd.DataFrame([ended]), crsp).empty
+    assert ff.merge_CRSP_and_Compustat(june, comp, pd.DataFrame([not_begun]), crsp).empty
 
 
 def test_breakpoints_buckets_and_two_year_rule():
