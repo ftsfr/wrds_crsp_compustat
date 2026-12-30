@@ -19,6 +19,7 @@ The two `ftsfr_` files have the columns `unique_id` (PERMNO), `ds` (date) and `y
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and a WRDS account with CRSP and Compustat. Keep your WRDS password in `~/.pgpass`.
 
 ```bash
+uv tool install chartbook-cli  # once, for every project
 git clone https://github.com/ftsfr/wrds_crsp_compustat.git
 cd wrds_crsp_compustat
 cp .env.example .env
